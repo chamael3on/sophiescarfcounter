@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Sophie Scarf Zähler</title>
+    <meta name="theme-color" content="#F5F4F0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Japandi-inspirierte Design-Tokens (Light-Mode) */
+        :root {
+            --bg-app: #F5F4F0;
+            --bg-surface: #FFFFFF;
+            --bg-pill: #ECEAE2;
+            --border-subtle: #E1DFD7;
+            --text-main: #1C1B18;
+            --text-muted: #6E6D68;
+            --text-sep: #A5A39C;
+
+            /* Salbeigrün für Zunehmen */
+            --inc-accent: #2E7D5B;
+            --inc-soft-bg: rgba(46, 125, 91, 0.12);
+            --inc-soft-border: rgba(46, 125, 91, 0.28);
+
+            /* Warmes Terrakotta für Abnehmen */
+            --dec-accent: #C85A3B;
+            --dec-soft-bg: rgba(200, 90, 59, 0.12);
+            --dec-soft-border: rgba(200, 90, 59, 0.28);
+
+            /* Gold/Erfolg für Fertig */
+            --done-accent: #2563EB;
+            --done-soft-bg: rgba(37, 99, 235, 0.12);
+
+            --tap-overlay: rgba(28, 27, 24, 0.045);
+            --btn-active: #E6E4DC;
+            --danger-bg: #DC2626;
+            --danger-fg: #FFFFFF;
+        }
+
+        /* Automatischer Dark-Mode */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-app: #141413;
+                --bg-surface: #1F1F1D;
+                --bg-pill: #2A2A27;
+                --border-subtle: #32322E;
+                --text-main: #F3F2EE;
+                --text-muted: #9A9890;
+                --text-sep: #5C5B55;
+
+                --inc-accent: #52B788;
+                --inc-soft-bg: rgba(82, 183, 136, 0.16);
+                --inc-soft-border: rgba(82, 183, 136, 0.34);
+
+                --dec-accent: #EE7B5A;
+                --dec-soft-bg: rgba(238, 123, 90, 0.16);
+                --dec-soft-border: rgba(238, 123, 90, 0.34);
+
+                --done-accent: #60A5FA;
+                --done-soft-bg: rgba(96, 165, 250, 0.16);
+
+                --tap-overlay: rgba(243, 242, 238, 0.06);
+                --btn-active: #2E2E2A;
+                --danger-bg: #EF4444;
+                --danger-fg: #FFFFFF;
+            }
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Haupt-App-Layout (100dvh Flexbox, splitscreen-tauglich ab ~300px Höhe) */
+        .app {
+            width: 100%;
+            max-width: 520px;
+            height: 100dvh;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            padding-top: max(8px, env(safe-area-inset-top));
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+            padding-left: max(12px, env(safe-area-inset-left));
+            padding-right: max(12px, env(safe-area-inset-right));
+            gap: clamp(6px, 1.4vh, 12px);
+        }
+
+        /* Obere Aktionsleiste */
+        .top-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+            min-height: clamp(34px, 5.5vh, 42px);
+        }
+
+        .top-left-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex-wrap: nowrap;
+        }
+
+        /* Button "Abnehmen starten" */
+        .phase-cta-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: clamp(34px, 5.5vh, 40px);
+            padding: 6px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--dec-soft-border);
+            background-color: var(--dec-soft-bg);
+            color: var(--dec-accent);
+            font-family: inherit;
+            font-size: clamp(0.78rem, 2.2vh, 0.9rem);
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.08s ease, opacity 0.15s ease, background-color 0.12s ease;
+        }
+
+        .phase-cta-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .phase-cta-btn:disabled {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        /* Status-Badge in Abnehmen-Phase */
+        .phase-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            min-height: clamp(32px, 5vh, 38px);
+            padding: 5px 11px;
+            border-radius: 999px;
+            background-color: var(--dec-soft-bg);
+            color: var(--dec-accent);
+            font-size: clamp(0.76rem, 2.1vh, 0.88rem);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .phase-status-pill::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: currentColor;
+            flex-shrink: 0;
+        }
+
+        /* Dezenter Zurück-Button in Abnehmen-Phase */
+        .back-phase-btn {
+            display: inline-flex;
+            align-items: center;
+            min-height: clamp(32px, 5vh, 38px);
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: clamp(0.74rem, 2vh, 0.84rem);
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.08s ease, color 0.12s ease;
+        }
+
+        .back-phase-btn:active {
+            transform: scale(0.96);
+            color: var(--text-main);
+        }
+
+        /* Reset-Button oben rechts */
+        .reset-btn {
+            width: clamp(34px, 5.5vh, 40px);
+            height: clamp(34px, 5.5vh, 40px);
+            border-radius: 50%;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: clamp(1rem, 2.6vh, 1.2rem);
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            flex-shrink: 0;
+            transition: transform 0.08s ease, color 0.12s ease, opacity 0.15s ease;
+        }
+
+        .reset-btn:active:not(:disabled) {
+            transform: scale(0.92);
+            color: var(--text-main);
+        }
+
+        .reset-btn:disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* Große zentrale Zählerkarte (antippbar für +1) */
+        .counter-card {
+            flex: 1 1 52%;
+            min-height: 0;
+            width: 100%;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+            padding: clamp(6px, 1.5vh, 14px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+            transition: background-color 0.12s ease, border-color 0.15s ease;
+        }
+
+        .counter-card:active:not(.is-locked),
+        .counter-card.pulsing {
+            background-color: var(--tap-overlay);
+        }
+
+        .counter-card.is-locked {
+            cursor: default;
+        }
+
+        .big-number {
+            font-size: clamp(3.6rem, 21vmin, 11.5rem);
+            font-weight: 800;
+            line-height: 0.96;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.04em;
+            color: var(--text-main);
+            pointer-events: none;
+            transition: transform 0.08s ease, color 0.15s ease;
+        }
+
+        .counter-card:active:not(.is-locked) .big-number,
+        .counter-card.pulsing .big-number {
+            transform: scale(0.94);
+        }
+
+        .big-number.accent-inc {
+            color: var(--inc-accent);
+        }
+
+        .big-number.accent-dec {
+            color: var(--dec-accent);
+        }
+
+        /* Aktions-Hinweis-Badge direkt unter der großen Zahl ("+1 Zunehmen", "−1 Abnehmen", "Fertig!") */
+        .action-badge {
+            margin-top: clamp(4px, 1.2vh, 12px);
+            padding: clamp(4px, 0.9vh, 7px) clamp(11px, 3vw, 16px);
+            border-radius: 999px;
+            font-size: clamp(0.78rem, 2.3vh, 0.96rem);
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .action-badge.badge-inc {
+            background-color: var(--inc-soft-bg);
+            color: var(--inc-accent);
+            border: 1px solid var(--inc-soft-border);
+        }
+
+        .action-badge.badge-dec {
+            background-color: var(--dec-soft-bg);
+            color: var(--dec-accent);
+            border: 1px solid var(--dec-soft-border);
+        }
+
+        .action-badge.badge-done {
+            background-color: var(--done-soft-bg);
+            color: var(--done-accent);
+            border: 1px solid rgba(37, 99, 235, 0.25);
+        }
+
+        /* Zwei große Steuerungsbuttons (− / +) */
+        .controls-row {
+            width: 100%;
+            display: flex;
+            gap: clamp(8px, 2.5vw, 14px);
+            flex-shrink: 0;
+        }
+
+        .step-btn {
+            flex: 1;
+            min-height: clamp(44px, 10.5vh, 74px);
+            border-radius: 18px;
+            border: 1px solid var(--border-subtle);
+            background-color: var(--bg-surface);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: clamp(1.5rem, 4.5vmin, 2.3rem);
+            font-weight: 600;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+            transition: background-color 0.1s ease, transform 0.08s ease, opacity 0.15s ease;
+        }
+
+        .step-btn:active:not(:disabled) {
+            background-color: var(--btn-active);
+            transform: scale(0.96);
+        }
+
+        .step-btn:disabled {
+            opacity: 0.28;
+            pointer-events: none;
+        }
+
+        /* Zweizeilige Status-Karte unten */
+        .footer-card {
+            width: 100%;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .footer-content {
+            padding: clamp(7px, 1.3vh, 11px) clamp(10px, 2.8vw, 14px);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(5px, 1vh, 8px);
+            min-width: 0;
+        }
+
+        /* Zeile 1: Phasen-Fortschritt & Gruppierungskette */
+        .footer-row-1 {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .phase-tag {
+            flex-shrink: 0;
+            font-size: clamp(0.72rem, 2vh, 0.84rem);
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            line-height: 1.2;
+        }
+
+        .phase-tag.is-inc {
+            background-color: var(--inc-soft-bg);
+            color: var(--inc-accent);
+        }
+
+        .phase-tag.is-dec {
+            background-color: var(--dec-soft-bg);
+            color: var(--dec-accent);
+        }
+
+        .phase-sum-pill {
+            flex-shrink: 0;
+            background-color: var(--bg-pill);
+            color: var(--text-main);
+            font-size: clamp(0.74rem, 2vh, 0.86rem);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            padding: 3px 9px;
+            border-radius: 999px;
+            line-height: 1.2;
+        }
+
+        .groups-scroll {
+            flex: 1;
+            min-width: 0;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none;
+            background-color: var(--bg-pill);
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: clamp(0.74rem, 2vh, 0.86rem);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+            display: flex;
+            align-items: center;
+        }
+
+        .groups-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .grp-val {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .grp-val.active-inc {
+            color: var(--inc-accent);
+            font-weight: 800;
+        }
+
+        .grp-val.active-dec {
+            color: var(--dec-accent);
+            font-weight: 800;
+        }
+
+        .grp-sep {
+            color: var(--text-sep);
+            margin: 0 3px;
+        }
+
+        /* Zeile 2: Gesamtmaschen insgesamt & Rest bis Gleichstand */
+        .footer-row-2 {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: clamp(4px, 0.8vh, 6px);
+            border-top: 1px solid var(--border-subtle);
+            font-size: clamp(0.75rem, 2.1vh, 0.88rem);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+
+        .total-overall {
+            color: var(--text-main);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .mirror-remaining {
+            color: var(--text-muted);
+            font-weight: 600;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .mirror-remaining.highlight-dec {
+            color: var(--dec-accent);
+            font-weight: 700;
+        }
+
+        .mirror-remaining.highlight-done {
+            color: var(--inc-accent);
+            font-weight: 700;
+        }
+
+        /* 3px Fortschrittsbalken am unteren Rand der Status-Karte */
+        .progress-track {
+            width: 100%;
+            height: 3px;
+            background-color: var(--bg-pill);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--dec-accent);
+            transition: width 0.2s ease, background-color 0.2s ease;
+        }
+
+        .progress-fill.is-done {
+            background-color: var(--inc-accent);
+        }
+
+        /* Bestätigungs-Modals */
+        [hidden] {
+            display: none !important;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 330px;
+            background-color: var(--bg-surface);
+            color: var(--text-main);
+            border: 1px solid var(--border-subtle);
+            border-radius: 22px;
+            padding: 20px 18px 16px 18px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+            text-align: center;
+        }
+
+        .modal-title {
+            margin: 0 0 8px 0;
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .modal-desc {
+            margin: 0 0 18px 0;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            min-height: 44px;
+            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            font-family: inherit;
+            font-size: 0.92rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 10px 12px;
+            transition: transform 0.08s ease;
+        }
+
+        .modal-btn:active {
+            transform: scale(0.97);
+        }
+
+        .modal-btn-cancel {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+        }
+
+        .modal-btn-confirm-dec {
+            background-color: var(--dec-accent);
+            color: #FFFFFF;
+            border-color: transparent;
+        }
+
+        .modal-btn-confirm-inc {
+            background-color: var(--inc-accent);
+            color: #FFFFFF;
+            border-color: transparent;
+        }
+
+        .modal-btn-confirm-danger {
+            background-color: var(--danger-bg);
+            color: var(--danger-fg);
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="app">
+        <!-- Obere Leiste: Phasenwechsel links, Reset rechts -->
+        <header class="top-bar">
+            <div class="top-left-group">
+                <button id="startDecBtn" class="phase-cta-btn" type="button">Abnehmen starten</button>
+                <span id="decStatusBadge" class="phase-status-pill" hidden>Abnehmen</span>
+                <button id="backToIncBtn" class="back-phase-btn" type="button" hidden>&larr; Zunehmen</button>
+            </div>
+            <button id="resetBtn" class="reset-btn" type="button" aria-label="Zurücksetzen">&#8634;</button>
+        </header>
+
+        <!-- Zentrale Zählerkarte (antippbar für +1) -->
+        <section id="counterCard" class="counter-card" role="button" tabindex="0" aria-label="Plus 1 zählen">
+            <span id="bigNumber" class="big-number">8</span>
+            <div id="actionBadge" class="action-badge badge-inc">+1 Zunehmen</div>
+        </section>
+
+        <!-- Große Steuerungsbuttons (− / +) -->
+        <section class="controls-row">
+            <button id="decBtn" class="step-btn" type="button" aria-label="Minus 1">&minus;</button>
+            <button id="incBtn" class="step-btn" type="button" aria-label="Plus 1">+</button>
+        </section>
+
+        <!-- Zweizeilige Status-Karte unten -->
+        <footer class="footer-card">
+            <div class="footer-content">
+                <!-- Zeile 1: Aktuelle Phase, Teilsumme & Gruppierung -->
+                <div class="footer-row-1">
+                    <span id="phaseTag" class="phase-tag is-inc">Zunehmen</span>
+                    <span id="phaseSumPill" class="phase-sum-pill">&sum; 38</span>
+                    <div id="groupsScroll" class="groups-scroll"></div>
+                </div>
+                <!-- Zeile 2: Gesamtmaschen insgesamt & Rest bis Gleichstand -->
+                <div class="footer-row-2">
+                    <span id="totalOverallEl" class="total-overall">Insgesamt: 38</span>
+                    <span id="mirrorRemainingEl" class="mirror-remaining">Spiegelziel: 38</span>
+                </div>
+            </div>
+            <div id="progressTrack" class="progress-track" hidden>
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Bestätigungs-Modal (für Phasenwechsel und Zurücksetzen) -->
+    <div id="confirmModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <h2 id="modalTitle" class="modal-title">Bestätigen</h2>
+            <p id="modalDesc" class="modal-desc"></p>
+            <div class="modal-actions">
+                <button id="modalCancelBtn" class="modal-btn modal-btn-cancel" type="button">Abbrechen</button>
+                <button id="modalConfirmBtn" class="modal-btn" type="button">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const STORAGE_KEY = 'sophiescarf_zaehler_state_v1';
+
+            // Standardzustand: Phase "Zunehmen" bei 38 Maschen/Reihen
+            let state = {
+                phase: 'increase', // 'increase' | 'decrease'
+                incTotal: 38,
+                decTotal: 0
+            };
+
+            let pendingModalAction = null;
+            let pulseTimer = null;
+
+            // DOM-Referenzen
+            const startDecBtn = document.getElementById('startDecBtn');
+            const decStatusBadge = document.getElementById('decStatusBadge');
+            const backToIncBtn = document.getElementById('backToIncBtn');
+            const resetBtn = document.getElementById('resetBtn');
+
+            const counterCard = document.getElementById('counterCard');
+            const bigNumberEl = document.getElementById('bigNumber');
+            const actionBadgeEl = document.getElementById('actionBadge');
+
+            const decBtn = document.getElementById('decBtn');
+            const incBtn = document.getElementById('incBtn');
+
+            const phaseTagEl = document.getElementById('phaseTag');
+            const phaseSumPillEl = document.getElementById('phaseSumPill');
+            const groupsScrollEl = document.getElementById('groupsScroll');
+            const totalOverallEl = document.getElementById('totalOverallEl');
+            const mirrorRemainingEl = document.getElementById('mirrorRemainingEl');
+            const progressTrackEl = document.getElementById('progressTrack');
+            const progressFillEl = document.getElementById('progressFill');
+
+            const confirmModal = document.getElementById('confirmModal');
+            const modalTitleEl = document.getElementById('modalTitle');
+            const modalDescEl = document.getElementById('modalDesc');
+            const modalCancelBtn = document.getElementById('modalCancelBtn');
+            const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+
+            // Zustand aus localStorage laden
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (parsed.phase === 'increase' || parsed.phase === 'decrease')) {
+                        const inc = Number(parsed.incTotal);
+                        const dec = Number(parsed.decTotal);
+                        if (Number.isFinite(inc) && inc >= 0 && Number.isFinite(dec) && dec >= 0) {
+                            state.incTotal = Math.floor(inc);
+                            state.decTotal = Math.min(Math.floor(dec), state.incTotal);
+                            state.phase = (parsed.phase === 'decrease' && state.incTotal > 0) ? 'decrease' : 'increase';
+                        }
+                    }
+                } catch (e) {
+                    // Fallback auf Standardwerte bei deaktiviertem Speicher
+                }
+            }
+
+            // Zustand in localStorage speichern
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    // Speicherfehler still abfangen
+                }
+            }
+
+            // Schrittzahl für Phase 1 ("Zunehmen"): erst bis 6, danach fortlaufend 1..8
+            function getIncreaseStep(count) {
+                if (count === 0) return 0;
+                if (count <= 6) return count;
+                const rem = (count - 6) % 8;
+                return rem === 0 ? 8 : rem;
+            }
+
+            // Schrittzahl für Phase 2 ("Abnehmen"): durchgehend 1..8 (Restblock am Ende z. B. 1..6)
+            function getDecreaseStep(count) {
+                if (count === 0) return 0;
+                const rem = count % 8;
+                return rem === 0 ? 8 : rem;
+            }
+
+            // Gruppierungskette für Zunehmen (6 / 8 / 8 / ...)
+            function buildIncreaseGroups(count) {
+                if (count === 0) return [0];
+                const groups = [];
+                let rem = count;
+                const first = Math.min(6, rem);
+                groups.push(first);
+                rem -= first;
+                while (rem > 0) {
+                    const chunk = Math.min(8, rem);
+                    groups.push(chunk);
+                    rem -= chunk;
+                }
+                return groups;
+            }
+
+            // Gruppierungskette für Abnehmen (8 / 8 / ... / Rest)
+            function buildDecreaseGroups(count) {
+                if (count === 0) return [0];
+                const groups = [];
+                let rem = count;
+                while (rem > 0) {
+                    const chunk = Math.min(8, rem);
+                    groups.push(chunk);
+                    rem -= chunk;
+                }
+                return groups;
+            }
+
+            // Rendert die horizontal scrollbare Gruppenanzeige
+            function renderGroups(groups, isDecrease) {
+                groupsScrollEl.innerHTML = '';
+                groups.forEach(function (val, idx) {
+                    if (idx > 0) {
+                        const sep = document.createElement('span');
+                        sep.className = 'grp-sep';
+                        sep.textContent = '/';
+                        groupsScrollEl.appendChild(sep);
+                    }
+                    const span = document.createElement('span');
+                    const isLast = idx === groups.length - 1;
+                    if (isLast) {
+                        span.className = isDecrease ? 'grp-val active-dec' : 'grp-val active-inc';
+                    } else {
+                        span.className = 'grp-val';
+                    }
+                    span.textContent = String(val);
+                    groupsScrollEl.appendChild(span);
+                });
+                groupsScrollEl.scrollLeft = groupsScrollEl.scrollWidth;
+            }
+
+            // Komplettes UI aktualisieren
+            function render() {
+                const isDec = state.phase === 'decrease';
+                const totalOverall = state.incTotal + state.decTotal;
+
+                // Obere Leiste
+                startDecBtn.hidden = isDec;
+                startDecBtn.disabled = state.incTotal === 0;
+                decStatusBadge.hidden = !isDec;
+                backToIncBtn.hidden = !isDec;
+                resetBtn.disabled = (state.incTotal === 0 && state.decTotal === 0);
+
+                if (!isDec) {
+                    // PHASE 1: ZUNEHMEN
+                    const step = getIncreaseStep(state.incTotal);
+                    const isIncreasePoint = (step === 8 && state.incTotal > 6);
+
+                    bigNumberEl.textContent = String(step);
+                    bigNumberEl.className = isIncreasePoint ? 'big-number accent-inc' : 'big-number';
+
+                    if (isIncreasePoint) {
+                        actionBadgeEl.hidden = false;
+                        actionBadgeEl.className = 'action-badge badge-inc';
+                        actionBadgeEl.textContent = '+1 Zunehmen';
+                    } else {
+                        actionBadgeEl.hidden = true;
+                    }
+
+                    counterCard.classList.remove('is-locked');
+                    decBtn.disabled = state.incTotal === 0;
+                    incBtn.disabled = false;
+
+                    // Footer Zeile 1
+                    phaseTagEl.className = 'phase-tag is-inc';
+                    phaseTagEl.textContent = 'Zunehmen';
+                    phaseSumPillEl.textContent = '\u2211 ' + state.incTotal;
+                    renderGroups(buildIncreaseGroups(state.incTotal), false);
+
+                    // Footer Zeile 2
+                    totalOverallEl.textContent = 'Insgesamt: ' + totalOverall;
+                    mirrorRemainingEl.className = 'mirror-remaining';
+                    mirrorRemainingEl.textContent = 'Spiegelziel: ' + state.incTotal;
+                    progressTrackEl.hidden = true;
+                } else {
+                    // PHASE 2: ABNEHMEN
+                    const step = getDecreaseStep(state.decTotal);
+                    const isDone = (state.decTotal === state.incTotal && state.incTotal > 0);
+                    const isDecreasePoint = (step === 8 && state.decTotal > 0);
+                    const remaining = Math.max(0, state.incTotal - state.decTotal);
+
+                    bigNumberEl.textContent = String(step);
+                    bigNumberEl.className = isDecreasePoint ? 'big-number accent-dec' : 'big-number';
+
+                    if (isDone) {
+                        actionBadgeEl.hidden = false;
+                        actionBadgeEl.className = 'action-badge badge-done';
+                        actionBadgeEl.textContent = 'Fertig!';
+                    } else if (isDecreasePoint) {
+                        actionBadgeEl.hidden = false;
+                        actionBadgeEl.className = 'action-badge badge-dec';
+                        actionBadgeEl.textContent = '\u22121 Abnehmen';
+                    } else {
+                        actionBadgeEl.hidden = true;
+                    }
+
+                    if (isDone) {
+                        counterCard.classList.add('is-locked');
+                    } else {
+                        counterCard.classList.remove('is-locked');
+                    }
+
+                    decBtn.disabled = state.decTotal === 0;
+                    incBtn.disabled = isDone;
+
+                    // Footer Zeile 1
+                    phaseTagEl.className = 'phase-tag is-dec';
+                    phaseTagEl.textContent = 'Abnehmen';
+                    phaseSumPillEl.textContent = state.decTotal + ' / ' + state.incTotal;
+                    renderGroups(buildDecreaseGroups(state.decTotal), true);
+
+                    // Footer Zeile 2
+                    totalOverallEl.textContent = 'Insgesamt: ' + totalOverall;
+                    if (remaining === 0) {
+                        mirrorRemainingEl.className = 'mirror-remaining highlight-done';
+                        mirrorRemainingEl.textContent = 'Gleichstand erreicht!';
+                    } else {
+                        mirrorRemainingEl.className = 'mirror-remaining highlight-dec';
+                        mirrorRemainingEl.textContent = 'Noch ' + remaining + ' bis gleich';
+                    }
+
+                    // 3px Fortschrittsbalken
+                    progressTrackEl.hidden = false;
+                    const pct = state.incTotal > 0 ? Math.min(100, (state.decTotal / state.incTotal) * 100) : 0;
+                    progressFillEl.style.width = pct.toFixed(1) + '%';
+                    if (remaining === 0) {
+                        progressFillEl.classList.add('is-done');
+                    } else {
+                        progressFillEl.classList.remove('is-done');
+                    }
+                }
+
+                saveState();
+            }
+
+            function triggerPulse() {
+                counterCard.classList.add('pulsing');
+                if (pulseTimer !== null) clearTimeout(pulseTimer);
+                pulseTimer = setTimeout(function () {
+                    counterCard.classList.remove('pulsing');
+                }, 100);
+            }
+
+            function vibrate(ms) {
+                try {
+                    if (navigator.vibrate) navigator.vibrate(ms);
+                } catch (e) {
+                    // Ignorieren, falls blockiert
+                }
+            }
+
+            function handleIncrement(withPulse) {
+                if (state.phase === 'increase') {
+                    state.incTotal += 1;
+                    if (withPulse) triggerPulse();
+                    vibrate(10);
+                    render();
+                } else {
+                    if (state.decTotal < state.incTotal) {
+                        state.decTotal += 1;
+                        if (withPulse) triggerPulse();
+                        vibrate(10);
+                        render();
+                    }
+                }
+            }
+
+            function handleDecrement() {
+                if (state.phase === 'increase') {
+                    if (state.incTotal > 0) {
+                        state.incTotal -= 1;
+                        vibrate(8);
+                        render();
+                    }
+                } else {
+                    if (state.decTotal > 0) {
+                        state.decTotal -= 1;
+                        vibrate(8);
+                        render();
+                    }
+                }
+            }
+
+            // Geschütztes Bestätigungs-Modal öffnen
+            function openConfirmModal(actionType) {
+                pendingModalAction = actionType;
+                modalConfirmBtn.className = 'modal-btn';
+
+                if (actionType === 'start-decrease') {
+                    modalTitleEl.textContent = 'Abnehmen starten?';
+                    modalDescEl.textContent = 'Dein aktueller Stand von ' + state.incTotal + ' wird jetzt gespiegelt – dabei nimmst du bei jeder 8. wieder ab.';
+                    modalConfirmBtn.textContent = 'Starten';
+                    modalConfirmBtn.classList.add('modal-btn-confirm-dec');
+                } else if (actionType === 'back-to-increase') {
+                    modalTitleEl.textContent = 'Zurück zum Zunehmen?';
+                    modalDescEl.textContent = state.decTotal > 0
+                        ? 'Dein bisheriger Abnahme-Fortschritt (' + state.decTotal + ' / ' + state.incTotal + ') wird dabei auf 0 zurückgesetzt.'
+                        : 'Du kehrst in die Zunehmen-Phase zurück und kannst weiter hochzählen.';
+                    modalConfirmBtn.textContent = 'Zurück';
+                    modalConfirmBtn.classList.add('modal-btn-confirm-inc');
+                } else if (actionType === 'reset-all') {
+                    const totalAll = state.incTotal + state.decTotal;
+                    modalTitleEl.textContent = 'Alles zurücksetzen?';
+                    modalDescEl.textContent = state.phase === 'decrease'
+                        ? 'Aktueller Stand: Zunehmen ' + state.incTotal + ', Abnehmen ' + state.decTotal + ' (Insgesamt ' + totalAll + '). Alles wird auf 0 gesetzt.'
+                        : 'Aktueller Stand: ' + state.incTotal + ' (Insgesamt ' + totalAll + '). Der Zähler wird auf 0 zurückgesetzt.';
+                    modalConfirmBtn.textContent = 'Zurücksetzen';
+                    modalConfirmBtn.classList.add('modal-btn-confirm-danger');
+                }
+
+                confirmModal.hidden = false;
+                vibrate(10);
+                modalCancelBtn.focus();
+            }
+
+            function closeConfirmModal() {
+                confirmModal.hidden = true;
+                pendingModalAction = null;
+            }
+
+            function executeModalAction() {
+                const action = pendingModalAction;
+                closeConfirmModal();
+
+                if (action === 'start-decrease') {
+                    state.phase = 'decrease';
+                    state.decTotal = 0;
+                    vibrate(18);
+                    render();
+                } else if (action === 'back-to-increase') {
+                    state.phase = 'increase';
+                    state.decTotal = 0;
+                    vibrate(15);
+                    render();
+                } else if (action === 'reset-all') {
+                    state.phase = 'increase';
+                    state.incTotal = 0;
+                    state.decTotal = 0;
+                    vibrate(22);
+                    render();
+                }
+            }
+
+            // Event-Listener: Zählen
+            counterCard.addEventListener('click', function () {
+                handleIncrement(true);
+            });
+
+            counterCard.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleIncrement(true);
+                }
+            });
+
+            incBtn.addEventListener('click', function () {
+                handleIncrement(false);
+            });
+
+            decBtn.addEventListener('click', function () {
+                handleDecrement();
+            });
+
+            // Event-Listener: Phasenwechsel & Reset
+            startDecBtn.addEventListener('click', function () {
+                if (state.incTotal > 0) {
+                    openConfirmModal('start-decrease');
+                }
+            });
+
+            backToIncBtn.addEventListener('click', function () {
+                openConfirmModal('back-to-increase');
+            });
+
+            resetBtn.addEventListener('click', function () {
+                if (state.incTotal > 0 || state.decTotal > 0) {
+                    openConfirmModal('reset-all');
+                }
+            });
+
+            // Event-Listener: Modal
+            modalCancelBtn.addEventListener('click', closeConfirmModal);
+            modalConfirmBtn.addEventListener('click', executeModalAction);
+
+            confirmModal.addEventListener('click', function (e) {
+                if (e.target === confirmModal) {
+                    closeConfirmModal();
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !confirmModal.hidden) {
+                    closeConfirmModal();
+                }
+            });
+
+            // Initialisierung
+            loadState();
+            render();
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function () {
+                    navigator.serviceWorker.register('./sw.js').catch(function () {});
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
