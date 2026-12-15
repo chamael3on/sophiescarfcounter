@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sophiescarf-v1';
+const CACHE_NAME = 'sophiescarf-v3';
 const ASSETS = [
   './',
   './index.html',
