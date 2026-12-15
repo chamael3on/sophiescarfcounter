@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#c86d51" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Sophie Scarf Zähler</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --surface: #ffffff;
+      --surface-alt: #f0ece6;
+      --text: #1f1d1a;
+      --text-muted: #6e685f;
+      --accent: #c86d51;
+      --accent-soft: rgba(200, 109, 81, 0.14);
+      --dec-accent: #3d7a68;
+      --dec-soft: rgba(61, 122, 104, 0.14);
+      --border: rgba(31, 29, 26, 0.1);
+      --danger: #c93b3b;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161513;
+        --surface: #22201d;
+        --surface-alt: #2d2a26;
+        --text: #f3efe9;
+        --text-muted: #9e978d;
+        --accent: #e08265;
+        --accent-soft: rgba(224, 130, 101, 0.18);
+        --dec-accent: #5ba38e;
+        --dec-soft: rgba(91, 163, 142, 0.18);
+        --border: rgba(243, 239, 233, 0.12);
+        --danger: #e05252;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(8px, 2.5vh, 18px) clamp(12px, 4vw, 22px);
+      gap: clamp(6px, 1.5vh, 14px);
+    }
+
+    /* Kopfleiste */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .phase-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: clamp(12px, 3.4vw, 14px);
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .phase-btn:active {
+      transform: scale(0.96);
+    }
+
+    .phase-btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .reset-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Hauptzähler */
+    .tap-area {
+      flex: 1;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.08s ease;
+    }
+
+    .tap-area:active {
+      transform: scale(0.985);
+    }
+
+    .phase-tag {
+      font-size: clamp(11px, 3vw, 13px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .app.is-decrease .phase-tag {
+      color: var(--dec-accent);
+    }
+
+    .big-number {
+      font-size: clamp(4.2rem, 22vh, 9.5rem);
+      font-weight: 800;
+      line-height: 0.95;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .action-badge {
+      margin-top: clamp(6px, 1.5vh, 12px);
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: clamp(12px, 3.5vw, 15px);
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      visibility: hidden;
+    }
+
+    .action-badge.visible {
+      visibility: visible;
+    }
+
+    .app.is-decrease .action-badge {
+      background: var(--dec-soft);
+      color: var(--dec-accent);
+    }
+
+    /* Plus / Minus Buttons */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 10px;
+      flex-shrink: 0;
+      height: clamp(50px, 11vh, 68px);
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      font-size: clamp(24px, 5vh, 32px);
+      font-weight: 600;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.08s ease;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-minus {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .btn-plus {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .app.is-decrease .btn-plus {
+      background: var(--dec-accent);
+    }
+
+    /* Untere Statuszeilen */
+    .stats {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(8px, 1.5vh, 12px) 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: clamp(12px, 3.3vw, 14px);
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .groups-scroll {
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .groups-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .groups-scroll .current-group {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .app.is-decrease .groups-scroll .current-group {
+      color: var(--dec-accent);
+    }
+
+    .stat-secondary {
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+      color: var(--text-muted);
+    }
+
+    .stat-secondary strong {
+      color: var(--text);
+    }
+
+    .diff-pill {
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .app.is-decrease .diff-pill {
+      color: var(--dec-accent);
+    }
+
+    /* Sicherheitsabfrage Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .modal-text {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .modal-btn.confirm-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .modal-btn.confirm-primary {
+      background: var(--dec-accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <button class="phase-btn" id="phaseBtn" type="button">Abnehmen starten</button>
+      <button class="reset-btn" id="resetBtn" type="button" aria-label="Zurücksetzen">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    </header>
+
+    <section class="tap-area" id="tapArea" role="button" tabindex="0" aria-label="Weiterzählen">
+      <div class="phase-tag" id="phaseTag">Zunehmen</div>
+      <div class="big-number" id="bigNumber">8</div>
+      <div class="action-badge" id="actionBadge">+1 Zunehmen</div>
+    </section>
+
+    <section class="controls">
+      <button class="ctrl-btn btn-minus" id="minusBtn" type="button" aria-label="Minus 1">−</button>
+      <button class="ctrl-btn btn-plus" id="plusBtn" type="button" aria-label="Plus 1">+</button>
+    </section>
+
+    <footer class="stats">
+      <div class="stat-row">
+        <span class="stat-label" id="phaseCountLabel">Zunehmen: 38</span>
+        <div class="groups-scroll" id="groupsScroll"></div>
+      </div>
+      <div class="stat-row stat-secondary">
+        <span>Insgesamt: <strong id="totalCount">38</strong></span>
+        <span class="diff-pill" id="diffLabel">Startwert: 38</span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-title" id="modalTitle">Bestätigen</div>
+      <div class="modal-text" id="modalText"></div>
+      <div class="modal-actions">
+        <button class="modal-btn" id="modalCancel" type="button">Abbrechen</button>
+        <button class="modal-btn" id="modalConfirm" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'sophiescarf_state_v1';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.inc === 'number' && typeof parsed.dec === 'number') {
+            return {
+              phase: parsed.phase === 'decrease' ? 'decrease' : 'increase',
+              inc: Math.max(0, parsed.inc),
+              dec: Math.max(0, parsed.dec)
+            };
+          }
+        }
+      } catch (e) {}
+      return { phase: 'increase', inc: 38, dec: 0 };
+    }
+
+    let state = loadState();
+    let pendingAction = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function buildGroups(count, firstBlockSize) {
+      if (count <= 0) return [0];
+      const groups = [];
+      const first = Math.min(count, firstBlockSize);
+      groups.push(first);
+      let rem = count - first;
+      while (rem > 0) {
+        const step = Math.min(rem, 8);
+        groups.push(step);
+        rem -= step;
+      }
+      return groups;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const phaseBtn = document.getElementById('phaseBtn');
+      const phaseTag = document.getElementById('phaseTag');
+      const bigNumber = document.getElementById('bigNumber');
+      const actionBadge = document.getElementById('actionBadge');
+      const phaseCountLabel = document.getElementById('phaseCountLabel');
+      const groupsScroll = document.getElementById('groupsScroll');
+      const totalCount = document.getElementById('totalCount');
+      const diffLabel = document.getElementById('diffLabel');
+
+      const isDec = state.phase === 'decrease';
+      app.classList.toggle('is-decrease', isDec);
+
+      const activeCount = isDec ? state.dec : state.inc;
+      const groups = buildGroups(activeCount, isDec ? 8 : 6);
+      const currentVal = groups[groups.length - 1];
+      const targetVal = (!isDec && groups.length === 1) ? 6 : 8;
+
+      phaseTag.textContent = isDec ? 'Abnehmen' : 'Zunehmen';
+      phaseBtn.textContent = isDec ? '← Zunehmen' : 'Abnehmen starten';
+      phaseBtn.disabled = !isDec && state.inc === 0;
+
+      bigNumber.textContent = currentVal;
+
+      if (activeCount > 0 && currentVal === targetVal) {
+        actionBadge.textContent = isDec ? '−1 Abnehmen' : '+1 Zunehmen';
+        actionBadge.classList.add('visible');
+      } else {
+        actionBadge.classList.remove('visible');
+      }
+
+      phaseCountLabel.textContent = `${isDec ? 'Abnehmen' : 'Zunehmen'}: ${activeCount}`;
+
+      groupsScroll.innerHTML = groups
+        .map((val, idx) =>
+          idx === groups.length - 1
+            ? `<span class="current-group">${val}</span>`
+            : `<span>${val}</span>`
+        )
+        .join(' / ');
+      groupsScroll.scrollLeft = groupsScroll.scrollWidth;
+
+      const total = state.inc + state.dec;
+      totalCount.textContent = total;
+
+      if (!isDec) {
+        diffLabel.textContent = `Ziel für Rückweg: ${state.inc}`;
+      } else {
+        const diff = state.inc - state.dec;
+        if (diff > 0) {
+          diffLabel.textContent = `Noch ${diff} bis gleich`;
+        } else if (diff === 0) {
+          diffLabel.textContent = 'Gleichstand erreicht!';
+        } else {
+          diffLabel.textContent = `+${Math.abs(diff)} darüber`;
+        }
+      }
+    }
+
+    function changeCount(delta) {
+      if (state.phase === 'increase') {
+        state.inc = Math.max(0, state.inc + delta);
+      } else {
+        state.dec = Math.max(0, state.dec + delta);
+      }
+      saveState();
+      render();
+    }
+
+    function openModal({ title, text, confirmLabel, confirmClass, onConfirm }) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalText').textContent = text;
+      const confirmBtn = document.getElementById('modalConfirm');
+      confirmBtn.textContent = confirmLabel;
+      confirmBtn.className = `modal-btn ${confirmClass}`;
+      pendingAction = onConfirm;
+      document.getElementById('modalBackdrop').classList.add('open');
+    }
+
+    function closeModal() {
+      pendingAction = null;
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    document.getElementById('tapArea').addEventListener('click', () => changeCount(1));
+    document.getElementById('plusBtn').addEventListener('click', () => changeCount(1));
+    document.getElementById('minusBtn').addEventListener('click', () => changeCount(-1));
+
+    document.getElementById('phaseBtn').addEventListener('click', () => {
+      if (state.phase === 'increase') {
+        openModal({
+          title: 'Abnehmen starten?',
+          text: `Du hast ${state.inc} zugenommen. Der Zähler startet jetzt bei 0 für den Rückweg und zählt bis ${state.inc} hoch.`,
+          confirmLabel: 'Starten',
+          confirmClass: 'confirm-primary',
+          onConfirm: () => {
+            state.phase = 'decrease';
+            saveState();
+            render();
+          }
+        });
+      } else {
+        openModal({
+          title: 'Zurück zu Zunehmen?',
+          text: 'Möchtest du wieder in die Zunehmen-Phase wechseln?',
+          confirmLabel: 'Wechseln',
+          confirmClass: 'confirm-primary',
+          onConfirm: () => {
+            state.phase = 'increase';
+            saveState();
+            render();
+          }
+        });
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      const total = state.inc + state.dec;
+      openModal({
+        title: 'Zähler zurücksetzen?',
+        text: `Aktueller Gesamtstand: ${total} (${state.inc} Zunehmen / ${state.dec} Abnehmen). Wirklich alles auf 0 setzen?`,
+        confirmLabel: 'Zurücksetzen',
+        confirmClass: 'confirm-danger',
+        onConfirm: () => {
+          state = { phase: 'increase', inc: 0, dec: 0 };
+          saveState();
+          render();
+        }
+      });
+    });
+
+    document.getElementById('modalCancel').addEventListener('click', closeModal);
+    document.getElementById('modalConfirm').addEventListener('click', () => {
+      if (pendingAction) pendingAction();
+      closeModal();
+    });
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
