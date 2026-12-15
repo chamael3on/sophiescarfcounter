@@ -1,18 +1,20 @@
-{
-  "name": "Sophie Scarf Zähler",
-  "short_name": "Scarf Zähler",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#faf8f5",
-  "theme_color": "#c86d51",
-  "icons": [
-    {
-      "src": "./icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
-}
+​<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect width="512" height="512" fill="#c86d51"/>
+<path d="M190 92 Q256 76 322 92 L310 134 Q256 122 202 134 Z" fill="#5e7646" stroke="#3f522d" stroke-width="6" stroke-linejoin="round"/>
+<path d="M322 92 C372 112 378 188 330 248 C282 308 190 368 105 415 C175 332 248 265 285 205 C308 168 314 142 310 134 Z" fill="#637c4b" stroke="#3f522d" stroke-width="6" stroke-linejoin="round"/>
+<path d="M190 92 C140 112 134 188 182 248 C230 308 322 368 407 415 C337 332 264 265 227 205 C204 168 198 142 202 134 Z" fill="#77925c" stroke="#3f522d" stroke-width="6" stroke-linejoin="round"/>
+<g stroke-linecap="round">
+<line x1="428" y1="108" x2="282" y2="254" stroke="#6e3f1c" stroke-width="11"/>
+<line x1="428" y1="108" x2="282" y2="254" stroke="#d49b63" stroke-width="6"/>
+<circle cx="432" cy="104" r="10" fill="#d49b63" stroke="#6e3f1c" stroke-width="3"/>
+<line x1="452" y1="136" x2="302" y2="278" stroke="#6e3f1c" stroke-width="11"/>
+<line x1="452" y1="136" x2="302" y2="278" stroke="#d49b63" stroke-width="6"/>
+<circle cx="456" cy="132" r="10" fill="#d49b63" stroke="#6e3f1c" stroke-width="3"/>
+</g>
+<circle cx="392" cy="276" r="56" fill="#d8b263" stroke="#6e511c" stroke-width="5"/>
+<circle cx="392" cy="276" r="44" fill="#faf5eb"/>
+<g fill="none" stroke="#1f1d1a" stroke-width="6.5">
+<circle cx="392" cy="264" r="10.5"/>
+<circle cx="392" cy="287" r="12.5"/>
+</g>
+</svg>
